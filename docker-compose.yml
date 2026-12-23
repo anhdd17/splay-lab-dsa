@@ -1,0 +1,38 @@
+services:
+  # Ứng dụng web SplayLab: http://localhost:8000
+  app:
+    build:
+      context: .
+      target: runtime
+    image: splaylab:0.1.0
+    pull_policy: build   # mỗi lần `docker compose up` đều build lại (có cache) → luôn chạy code mới nhất
+    ports:
+      - "127.0.0.1:${SPLAYLAB_PORT:-8000}:8000"   # chỉ truy cập từ máy này
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # Chạy bộ test: docker compose run --rm test
+  test:
+    build:
+      context: .
+      target: dev
+    image: splaylab-dev:0.1.0
+    profiles: ["tools"]
+    command: ["python", "-m", "pytest", "-q"]
+
+  # Chạy lại thực nghiệm, ghi bảng và biểu đồ vào ./report: docker compose run --rm experiment
+  experiment:
+    image: splaylab-dev:0.1.0
+    build:
+      context: .
+      target: dev
+    profiles: ["tools"]
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      MPLCONFIGDIR: /tmp/mpl
+    volumes:
+      - ./report:/app/report
+    command: ["python", "scripts/experiment.py", "report"]
