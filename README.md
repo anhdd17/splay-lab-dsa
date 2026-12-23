@@ -42,14 +42,69 @@ Trong khung vẽ: lăn chuột để phóng to, kéo để di chuyển, nhấp �
 
 Lần đầu mở app có cửa sổ **Hướng dẫn**; mở lại bằng nút **? Hướng dẫn** ở góc phải.
 
-## Bốn tab
+## Các tab
 
 | Tab | Nội dung | Slide |
 |---|---|---|
 | Sân chơi Splay | Tìm / chèn / xóa trên cây số nguyên, xem từng phép quay; có sẵn cây ví dụ "Xóa 8" | 4–13 |
 | Autocomplete | Gợi ý từ theo tiền tố; từ được chọn được splay về gốc nên từ dùng gần đây lên đầu; thêm / xóa từ trong từ điển | 8, 11, 12 |
-| Nén dữ liệu | Nén / giải nén xâu bằng cây mã có chữ cái ở lá, splay nút cha của lá sau mỗi ký tự | 14–18 |
+| Mô phỏng mã | Nén / giải nén xâu bằng cây mã có chữ cái ở lá, splay nút cha của lá sau mỗi ký tự | 14–18 |
+| Nén | Nén TXT thành `_mahoa.txt`, PDF và DOCX thành `_mahoa.splay` | 14–18 (mở rộng) |
+| Giải nén | Khôi phục đúng tên, định dạng và nội dung của tệp gốc | 14–18 (mở rộng) |
 | So sánh với BST | Cùng một dãy thao tác trên splay tree và BST thường; biểu đồ chi phí từng thao tác | — |
+
+## Nén và giải nén tệp
+
+1. Ở tab **Nén**, chọn hoặc thả một tệp TXT, PDF hoặc DOCX (tối đa 32 MiB).
+2. Bấm **Nén và tải xuống**. Ví dụ, `Bài tập.txt` tạo ra `Bài tập_mahoa.txt`.
+   SplayLab chỉ tải xuống khi bản nén nhỏ hơn bản gốc. Nếu tệp không giảm dung lượng,
+   ứng dụng hiển thị kết quả so sánh và không tạo liên kết tải xuống.
+3. Ở tab **Giải nén**, chọn `Bài tập_mahoa.txt` rồi bấm **Giải nén và tải xuống** để lấy lại
+   `Bài tập.txt`. Tab này cũng nhận tệp `.splay` của PDF, DOCX và các bản nén cũ (tối đa 96 MiB).
+   Trình duyệt có thể thêm số vào tên khi thư mục tải xuống đã có tệp trùng tên.
+
+Trình duyệt xử lý toàn bộ byte trong một Web Worker, giữ nguyên cả văn bản, hình ảnh, kiểu chữ
+và bố cục khi khôi phục. Dữ liệu tệp không được gửi lên máy chủ. Tệp nhỏ hoặc đã nén sẵn
+có thể lớn hơn sau khi nén. Mã Splay là cách biểu diễn dữ liệu để nén, không có tác dụng bảo mật.
+
+### Thuật toán dùng cho tệp
+
+- Mỗi cây ban đầu có 256 lá ứng với các giá trị byte từ 0 đến 255. Dùng cây số 0 cho byte đầu
+  tiên. Sau đó, giá trị của byte vừa xử lý chọn cây cho byte kế tiếp. Cách này giúp cây học
+  những cặp byte thường xuất hiện cùng nhau.
+- Ghi đường từ gốc đến lá (trái 0, phải 1), rồi splay **cha của lá** về gốc như ở tab
+  **Mô phỏng mã**. Mã dài `d` bit tương ứng với `d - 1` phép quay. Bảng kết quả hiển thị
+  tối đa ba byte đầu và ba ví dụ tiếp theo có mã ngắn hơn 8 bit.
+- Bộ giải nén dựng cùng các cây ban đầu, đọc đến lá, xuất byte rồi thực hiện các phép quay
+  giống hệt bên nén. Không cần lưu hay gửi bảng mã riêng.
+- Tệp SPLY phiên bản 1 lưu tên gốc UTF-8, số byte gốc, số bit mã, dãy bit đóng gói và CRC32
+  để phát hiện tệp hỏng. Với TXT, SplayLab chuyển dữ liệu này sang Base64 và thêm tiền tố
+  `SPLY:` để tệp nén mở được bằng trình soạn thảo văn bản. Tab **Giải nén** đọc lại chuỗi
+  này trước khi giải mã Splay. Dung lượng hiển thị tính cả phần thông tin bổ sung và Base64.
+
+### Nén chọn lọc cho DOCX và PDF
+
+SplayLab thử nén toàn tệp bằng Splay Tree (SPLY v1). Khi có thể tách các khối dữ liệu,
+ứng dụng thử thêm cách nén chọn lọc (SPLY v2). Cả hai cách đều dùng Splay Tree làm
+thuật toán nén duy nhất.
+
+- **DOCX** lưu các thành phần trong gói ZIP. SplayLab gom các tiêu đề và thư mục trung tâm
+  để nén bằng Splay Tree. Dữ liệu từng mục được giữ nguyên. Bộ giải nén đọc kích thước
+  trong tiêu đề để ghép các mục về đúng chỗ. Nếu thiếu kích thước, ứng dụng dùng v1.
+- **PDF** có thể chứa các luồng dữ liệu đã nén. SplayLab tìm các vùng giữa `stream` và
+  `endstream` dài ít nhất 128 byte, giữ nguyên các vùng đó cùng vị trí và độ dài,
+  rồi dùng Splay Tree nén phần còn lại.
+- **Chọn kết quả** bằng cách so sánh số byte thực tế của hai bản, kể cả thông tin
+  để ghép lại tệp. Cả hai phiên bản đều dùng CRC32 để kiểm tra trước khi giải nén.
+  Tab Giải nén vẫn đọc được các tệp SPLY v1 cũ.
+- **Đọc thống kê** bằng cách phân biệt số bit mã Splay của phần đã xử lý với số bit
+  tiết kiệm trên toàn tệp. Số bit tiết kiệm bằng 8 lần chênh lệch số byte giữa
+  tệp gốc và bản nén hoàn chỉnh. Các khối giữ nguyên không phát sinh phép quay.
+
+Mã nguồn nằm trong `src/splayviz/static/`. Tệp `file-sections.js` tách và ghép các khối,
+`file-codec.js` thực hiện nén và giải nén, `file-worker.js` chạy nền và `file-ui.js` hiển thị kết quả.
+Chạy kiểm thử bộ nén bằng `node --test tests/file-codec.test.mjs` (Node.js 22.7+).
+Chỉ cần trình duyệt hiện đại để sử dụng tính năng này trên SplayLab.
 
 ## Giải thuật nằm ở đâu
 
