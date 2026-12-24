@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32 } from "node:zlib";
-import { compress, compressForDownload, decompress, MAX_FILE } from "../src/splayviz/static/file-codec.js";
+import { compress, compressForDownload, decompress, MAX_FILE } from "../public/file-codec.js";
 
 const text = value => new TextEncoder().encode(value);
 

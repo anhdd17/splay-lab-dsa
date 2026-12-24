@@ -1,21 +1,26 @@
 PY ?= .venv/bin/python
+PYTHON ?= python3
 
-.PHONY: install run test lint experiment docker-up docker-down docker-test
+.PHONY: install run test test-frontend lint experiment docker-up docker-down docker-test
 
 install:
-	python3 -m venv .venv && $(PY) -m pip install -e '.[dev]'
+	test -x "$(PY)" || $(PYTHON) -m venv .venv
+	$(PY) -m pip install -e '.[dev]'
 
 run:
-	$(PY) -m uvicorn splayviz.api:app --reload --port 8000
+	$(PY) -m uvicorn splayviz.api:app --app-dir backend --reload --port 8000
 
 test:
 	$(PY) -m pytest -q
 
+test-frontend:
+	node --test frontend/tests/*.test.mjs
+
 lint:
-	$(PY) -m ruff check src tests
+	$(PY) -m ruff check backend
 
 experiment:        # bảng + biểu đồ cho báo cáo
-	$(PY) scripts/experiment.py report
+	$(PY) backend/scripts/experiment.py report
 
 docker-up:
 	docker compose up -d

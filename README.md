@@ -24,11 +24,23 @@ App chỉ mở trên máy này (`127.0.0.1`). Dừng bằng Ctrl+C (khi chạy k
 
 ## Chạy trực tiếp bằng Python
 
+Chạy các lệnh từ thư mục gốc của dự án với Python 3.11 trở lên. Nếu máy dùng Python 3.10
+làm mặc định và đã có Python 3.14, dùng `make install PYTHON=python3.14` để tạo môi trường mới.
+Sau khi chuyển từ cấu trúc thư mục cũ, chạy lại `make install` một lần để cập nhật đường dẫn.
+
 ```bash
 make install       # tạo .venv và cài đặt
 make run           # http://localhost:8000
-make test          # pytest + hypothesis
-make experiment    # bảng + biểu đồ thực nghiệm (report/tables, report/figures)
+make test          # kiểm thử backend với pytest và Hypothesis
+make test-frontend # kiểm thử bộ nén, cần Node.js 22.7+
+make lint          # kiểm tra mã Python với Ruff
+```
+
+Để tạo bảng và biểu đồ thực nghiệm, cài thêm nhóm thư viện báo cáo.
+
+```bash
+.venv/bin/python -m pip install -e '.[report]'
+make experiment    # report/tables và report/figures
 ```
 
 Trong khung vẽ: lăn chuột để phóng to, kéo để di chuyển, nhấp đúp để về khung nhìn ban đầu.
@@ -101,40 +113,59 @@ thuật toán nén duy nhất.
   tiết kiệm trên toàn tệp. Số bit tiết kiệm bằng 8 lần chênh lệch số byte giữa
   tệp gốc và bản nén hoàn chỉnh. Các khối giữ nguyên không phát sinh phép quay.
 
-Mã nguồn nằm trong `src/splayviz/static/`. Tệp `file-sections.js` tách và ghép các khối,
+Mã nguồn nằm trong `frontend/public/`. Tệp `file-sections.js` tách và ghép các khối,
 `file-codec.js` thực hiện nén và giải nén, `file-worker.js` chạy nền và `file-ui.js` hiển thị kết quả.
-Chạy kiểm thử bộ nén bằng `node --test tests/file-codec.test.mjs` (Node.js 22.7+).
+Chạy kiểm thử bộ nén bằng `make test-frontend` (Node.js 22.7+).
 Chỉ cần trình duyệt hiện đại để sử dụng tính năng này trên SplayLab.
 
 ## Giải thuật nằm ở đâu
 
 | Slide | Nội dung | Mã nguồn |
 |---|---|---|
-| 5 | Zig / Zag | `src/splayviz/core.py` – `SplayCore._splay` (nhánh `g is None`) |
+| 5 | Zig / Zag | `backend/splayviz/core.py` – `SplayCore._splay` (nhánh `g is None`) |
 | 6 | Zig-Zig / Zag-Zag: quay P quanh G trước, rồi X quanh P | `SplayCore._splay` |
 | 7 | Zig-Zag / Zag-Zig: quay X quanh P, rồi X quanh G | `SplayCore._splay` |
-| 8 | Tìm kiếm: splay nút tìm thấy, hoặc nút cuối trên đường tìm | `src/splayviz/tree.py` – `SplayTree.search` |
+| 8 | Tìm kiếm: splay nút tìm thấy, hoặc nút cuối trên đường tìm | `backend/splayviz/tree.py` – `SplayTree.search` |
 | 11 | Chèn như BST, bước 2 (option) splay nút mới / nút trùng khoá | `SplayTree.insert(key, splay=...)` |
 | 12–13 | Xóa: splay, tách L / delete_node / R, splay nút phải cùng của L, nối R | `SplayTree.delete` |
 | 12 | Xóa cách 1 (như BST) — dùng cho cây so sánh | `SplayTree._delete_bst` |
-| 14–18 | Nén / giải nén bằng splay | `src/splayviz/compression.py` – `CodeTree` |
+| 14–18 | Nén / giải nén bằng splay | `backend/splayviz/compression.py` – `CodeTree` |
 
 Quy ước tên phép quay theo slide 13: "zig" = X là con trái của cha, "zag" = X là con phải;
 bước đôi ghép vị trí của X rồi của P (X phải của P, P trái của G → Zag-Zig).
 
-Các test tái hiện đúng ví dụ trong slide (`tests/test_tree.py::test_delete_8_matches_slide13`,
-`tests/test_compression.py::test_slide_example_aabcd`), và kiểm tra ngẫu nhiên so với `set` của
+Các test tái hiện đúng ví dụ trong slide (`backend/tests/test_tree.py::test_delete_8_matches_slide13`,
+`backend/tests/test_compression.py::test_slide_example_aabcd`), và kiểm tra ngẫu nhiên so với `set` của
 Python sau mỗi thao tác.
 
 ## Cấu trúc
 
+```text
+frontend/
+  public/
+    index.html            Giao diện các tab
+    style.css             Kiểu hiển thị
+    app.js                Mô phỏng và gọi API
+    file-*.js             Nén và giải nén trong trình duyệt
+    vendor/d3.min.js      Thư viện D3
+  tests/                  Kiểm thử JavaScript
+backend/
+  splayviz/
+    api.py                FastAPI và trạng thái phiên
+    core.py               Nút, phép quay và các bước mô phỏng
+    tree.py               Cây Splay và BST
+    compression.py        Mô phỏng mã hoá và giải mã
+    autocomplete.py       Gợi ý từ
+    scenarios.py          Kịch bản so sánh
+  tests/                  Kiểm thử Python
+  scripts/experiment.py   Thực nghiệm cho báo cáo
+pyproject.toml            Thư viện Python và cấu hình đóng gói
+Makefile                  Lệnh chạy, kiểm thử và thực nghiệm
+Dockerfile                Cấu hình dựng ảnh Docker
+docker-compose.yml        Dịch vụ ứng dụng, kiểm thử và thực nghiệm
 ```
-src/splayviz/
-  core.py          nút, phép quay, splay bottom-up, ghi bước, chụp cây
-  tree.py          SplayTree: search / insert / delete (+ chế độ BST thường)
-  compression.py   CodeTree: encode / decode
-  autocomplete.py  từ điển trên SplayTree
-  api.py           FastAPI, giữ trạng thái theo phiên trình duyệt
-  static/          index.html, app.js (D3), style.css, vendor/d3.min.js
-tests/
-```
+
+FastAPI phục vụ `frontend/public/index.html` tại `/`, các tài nguyên giao diện tại
+`/static/` và API tại `/api/`. Chỉ cần chạy `make run` để sử dụng cả hai phần.
+Khi đóng gói, setuptools đưa nội dung `frontend/public/` vào `splayviz/static/`
+trong gói Python. Thư mục kiểm thử frontend không được phục vụ qua HTTP.

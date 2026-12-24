@@ -35,4 +35,4 @@ services:
       MPLCONFIGDIR: /tmp/mpl
     volumes:
       - ./report:/app/report
-    command: ["python", "scripts/experiment.py", "report"]
+    command: ["python", "backend/scripts/experiment.py", "report"]

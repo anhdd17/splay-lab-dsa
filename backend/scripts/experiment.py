@@ -16,10 +16,10 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
-from splayviz.scenarios import make_ops  # noqa: E402
-from splayviz.tree import SplayTree  # noqa: E402
+from splayviz.scenarios import make_ops
+from splayviz.tree import SplayTree
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "report")
 SIZES = [31, 255, 1023]
@@ -72,9 +72,11 @@ def main() -> None:
             rows.append((sc, n, avg))
 
     lines = [
-        "| Kịch bản | n | log₂n | Entropy H | Splay: nút/lần tìm | BST: nút/lần tìm "
-        "| Splay: nút/thao tác (cả dãy) | BST: nút/thao tác (cả dãy) | Splay: quay/thao tác "
-        "| Cao cuối (splay / BST) |",
+        (
+            "| Kịch bản | n | log₂n | Entropy H | Splay: nút/lần tìm | BST: nút/lần tìm "
+            "| Splay: nút/thao tác (cả dãy) | BST: nút/thao tác (cả dãy) | Splay: quay/thao tác "
+            "| Cao cuối (splay / BST) |"
+        ),
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for sc, n, a in rows:

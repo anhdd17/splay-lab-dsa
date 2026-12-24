@@ -13,16 +13,17 @@ dependencies = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
 dev = ["pytest>=8", "hypothesis>=6", "httpx>=0.27", "ruff>=0.5"]
 report = ["matplotlib>=3.8", "python-pptx>=1.0"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["splayviz", "splayviz.static"]
+package-dir = {"" = "backend", "splayviz.static" = "frontend/public"}
 
 [tool.setuptools.package-data]
-splayviz = ["static/*", "static/vendor/*"]
+"splayviz.static" = ["*.html", "*.css", "*.js", "vendor/*.js"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["backend"]

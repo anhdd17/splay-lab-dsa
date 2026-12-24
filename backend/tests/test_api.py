@@ -10,8 +10,12 @@ H = {"X-Session": "test"}
 
 def test_index_and_static() -> None:
     assert client.get("/").status_code == 200
-    assert client.get("/static/vendor/d3.min.js").status_code == 200
-    assert client.get("/static/app.js").status_code == 200
+    for asset in (
+        "style.css", "vendor/d3.min.js", "app.js", "file-ui.js",
+        "file-worker.js", "file-codec.js", "file-sections.js",
+    ):
+        assert client.get(f"/static/{asset}").status_code == 200, asset
+    assert client.get("/static/tests/file-codec.test.mjs").status_code == 404
 
 
 def test_tree_flow_slide13() -> None:

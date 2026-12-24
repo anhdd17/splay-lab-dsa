@@ -17,7 +17,10 @@ from .compression import CodeTree
 from .scenarios import SCENARIO_TEXT, make_ops, random_keys
 from .tree import SplayTree
 
-STATIC = Path(__file__).parent / "static"
+# Bản cài đặt chứa giao diện trong package. Khi chạy từ mã nguồn, đọc trực tiếp frontend.
+STATIC = Path(__file__).resolve().parent / "static"
+if not STATIC.is_dir():
+    STATIC = Path(__file__).resolve().parents[2] / "frontend" / "public"
 MAX_NODES = 80
 
 app = FastAPI(title="SplayLab")
