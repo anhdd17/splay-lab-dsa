@@ -13,7 +13,9 @@
   <nav>
     <button class="tab active" data-tab="play">Sân chơi Splay</button>
     <button class="tab" data-tab="ac">Autocomplete</button>
-    <button class="tab" data-tab="code">Nén dữ liệu</button>
+    <button class="tab" data-tab="code">Mô phỏng mã</button>
+    <button class="tab" data-tab="compress">Nén</button>
+    <button class="tab" data-tab="decompress">Giải nén</button>
     <button class="tab" data-tab="cmp">So sánh với BST</button>
     <button id="help-open" class="help-btn">? Hướng dẫn</button>
   </nav>
@@ -89,9 +91,13 @@
     </div>
   </section>
 
-  <!-- ===================== Nén dữ liệu ===================== -->
+  <!-- ===================== Mô phỏng mã ===================== -->
   <section id="tab-code" class="panel">
     <aside>
+      <div class="row">
+        <button id="open-compress">Nén tệp →</button>
+        <button id="open-decompress">Giải nén tệp →</button>
+      </div>
       <h2>Nén (slide 14–16)</h2>
       <label>Bảng chữ cái <input id="code-alpha" type="text" value="abcd"></label>
       <label>Xâu cần nén <input id="code-text" type="text" value="aabcd"></label>
@@ -110,6 +116,60 @@
       <div class="player" id="code-player"></div>
     </div>
   </section>
+
+  <section id="tab-compress" class="panel files-panel" aria-label="Nén">
+    <div class="files-wrap">
+      <h2>Nén tệp</h2>
+      <p>Chọn TXT, PDF hoặc DOCX. Chỉ tải xuống khi bản nén <b>nhỏ hơn bản gốc</b>.</p>
+    </div>
+  </section>
+
+  <section id="tab-decompress" class="panel files-panel" aria-label="Giải nén">
+    <div class="files-wrap">
+      <h2>Giải nén tệp</h2>
+      <p>Chọn tệp <b>_mahoa.txt</b> hoặc <b>.splay</b> do SplayLab tạo để khôi phục tài liệu gốc.</p>
+    </div>
+  </section>
+
+  <template id="file-controls">
+      <div class="files-grid">
+        <div class="file-card">
+          <input class="file-input" type="file" hidden>
+          <button class="file-drop">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+            </svg>
+            <strong class="file-name">Kéo và thả tệp vào đây</strong>
+            <span class="file-size"></span>
+            <span class="file-browse">Chọn tệp</span>
+          </button>
+          <div class="file-status" role="status" aria-live="polite"></div>
+          <progress class="file-progress" max="1" hidden aria-label="Tiến độ xử lý"></progress>
+          <button class="file-run primary" disabled>Nén và tải xuống</button>
+          <a class="file-save" hidden>Tải lại kết quả</a>
+          <p class="hint">Tệp được xử lý ngay trong trình duyệt. Mã Splay dùng để nén dữ liệu,
+            không bảo vệ nội dung bằng mật khẩu.</p>
+        </div>
+        <div class="file-card">
+          <h3 class="file-heading"></h3>
+          <p>Mỗi cây có 256 lá, mỗi lá biểu diễn một giá trị byte. Byte đầu tiên dùng cây số 0.
+            Từ byte thứ hai, số hiệu của cây chính là giá trị byte liền trước.</p>
+          <p class="file-explanation"></p>
+          <div class="file-details" hidden>
+            <p class="file-method"></p>
+            <table>
+              <caption class="file-caption">Ví dụ mã Splay trong tệp</caption>
+              <thead><tr><th>Vị trí</th><th>Cây số</th><th>Byte</th><th>Đường đi</th></tr></thead>
+              <tbody class="file-sample"></tbody>
+            </table>
+            <p class="hint file-stats"></p>
+          </div>
+          <p class="file-example"></p>
+          <p class="file-note hint"></p>
+        </div>
+      </div>
+  </template>
 
   <!-- ===================== So sánh ===================== -->
   <section id="tab-cmp" class="panel">
@@ -168,9 +228,14 @@
       <dt>Autocomplete</dt>
       <dd>Gõ tiền tố để xem gợi ý; Enter hoặc bấm vào gợi ý để <b>chọn</b> — từ đó được quay về gốc
         và lần sau đứng đầu. Ô <i>Thêm hoặc xóa từ</i> để mở rộng từ điển.</dd>
-      <dt>Nén dữ liệu</dt>
+      <dt>Mô phỏng mã</dt>
       <dd>Nhập bảng chữ cái và xâu, bấm <b>Nén</b> để xem từng ký tự được mã hoá; dán dãy bit rồi
         bấm <b>Giải nén</b> để làm ngược lại.</dd>
+      <dt>Nén</dt>
+      <dd>Chọn TXT, PDF hoặc DOCX rồi bấm <b>Nén và tải xuống</b>. Ví dụ, bài.txt thành bài_mahoa.txt.
+        PDF và DOCX tạo tệp .splay. SplayLab chỉ xuất tệp khi dung lượng giảm.</dd>
+      <dt>Giải nén</dt>
+      <dd>Chọn bản đã nén rồi bấm <b>Giải nén và tải xuống</b> để lấy lại tên và nội dung gốc.</dd>
       <dt>So sánh với BST</dt>
       <dd>Chọn kịch bản và n, bấm <b>Chạy</b>, rồi kéo thanh trượt hoặc bấm ▶ để đi qua từng
         thao tác; biểu đồ cho chi phí của hai cây.</dd>
@@ -190,5 +255,6 @@
 <div id="toast"></div>
 <script src="/static/vendor/d3.min.js"></script>
 <script src="/static/app.js"></script>
+<script type="module" src="/static/file-ui.js"></script>
 </body>
 </html>

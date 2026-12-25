@@ -11,15 +11,16 @@ FROM base AS builder
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY pyproject.toml README.md ./
-COPY src ./src
+COPY backend/splayviz ./backend/splayviz
+COPY frontend/public ./frontend/public
 RUN pip install .
 
 # ---- dev: thêm công cụ test, chạy pytest / thực nghiệm / xuất báo cáo -------------------------
 FROM builder AS dev
 RUN pip install ".[dev]" matplotlib
-COPY tests ./tests
-COPY scripts ./scripts
-ENV PYTHONPATH=/app/src
+COPY backend/tests ./backend/tests
+COPY backend/scripts ./backend/scripts
+ENV PYTHONPATH=/app/backend
 CMD ["python", "-m", "pytest", "-q"]
 
 # ---- runtime: chỉ venv đã cài, chạy bằng user thường -----------------------------------------
