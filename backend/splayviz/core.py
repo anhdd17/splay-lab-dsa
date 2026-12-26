@@ -29,6 +29,7 @@ SLIDE_OF_CASE = {
 class Node:
     __slots__ = ("id", "key", "label", "left", "parent", "right")
 
+    # Tạo nút với khóa, nhãn và mã định danh.
     def __init__(self, key: Any, label: str, node_id: int) -> None:
         self.key = key
         self.label = label
@@ -37,6 +38,7 @@ class Node:
         self.right: Node | None = None
         self.parent: Node | None = None
 
+    # Kiểm tra nút có phải là lá.
     @property
     def is_leaf(self) -> bool:
         return self.left is None and self.right is None
@@ -53,6 +55,7 @@ class Step:
     tree: list[dict[str, Any]]
     extra: dict[str, Any] = field(default_factory=dict)
 
+    # Chuyển bước mô phỏng thành dữ liệu gửi cho giao diện.
     def to_dict(self) -> dict[str, Any]:
         return {
             "action": self.action,
@@ -70,16 +73,19 @@ class Stats:
     rotations: int = 0
     depth: int | None = None  # độ sâu nút được truy cập TRƯỚC khi splay
 
+    # Chuyển số liệu thao tác thành từ điển.
     def to_dict(self) -> dict[str, Any]:
         return {"comparisons": self.comparisons, "rotations": self.rotations, "depth": self.depth}
 
 
+# Đi ngược theo các nút cha để tìm gốc.
 def climb(node: Node) -> Node:
     while node.parent is not None:
         node = node.parent
     return node
 
 
+# Đếm số cạnh từ nút đến gốc.
 def depth_of(node: Node) -> int:
     d = 0
     while node.parent is not None:
@@ -88,12 +94,14 @@ def depth_of(node: Node) -> int:
     return d
 
 
+# Tìm nút ngoài cùng bên phải của cây con.
 def rightmost(node: Node) -> Node:
     while node.right is not None:
         node = node.right
     return node
 
 
+# Duyệt cây theo thứ tự trái, gốc, phải.
 def inorder(root: Node | None) -> list[Node]:
     out: list[Node] = []
     stack: list[Node] = []
@@ -159,6 +167,7 @@ def snapshot(roots: list[Node | None], roles: dict[int, str] | None = None) -> l
 class SplayCore:
     """Phần chung của mọi cây splay: phép quay, splay bottom-up và ghi bước."""
 
+    # Khởi tạo gốc cây và trạng thái ghi bước.
     def __init__(self, record: bool = True) -> None:
         # record=False: không chụp cây sau từng bước (dùng khi đo trên cây lớn).
         self.record = record
@@ -171,16 +180,19 @@ class SplayCore:
         self._roles: dict[int, str] = {}
 
     # ---- tạo nút -------------------------------------------------------------------------
+    # Tạo nút với mã định danh mới.
     def _new_node(self, key: Any, label: str) -> Node:
         self._next_id += 1
         return Node(key, label, self._next_id)
 
     # ---- ghi bước ------------------------------------------------------------------------
+    # Đặt lại bộ đếm và bắt đầu ghi thao tác mới.
     def _begin(self) -> None:
         self._steps = [] if self.record else None
         self._stats = Stats()
         self._roles = {}
 
+    # Kết thúc ghi và trả về các bước cùng số liệu.
     def _end(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         steps = [s.to_dict() for s in (self._steps or [])]
         self._steps = None
@@ -188,11 +200,13 @@ class SplayCore:
         self._roles = {}
         return steps, self._stats.to_dict()
 
+    # Lấy các gốc cần hiển thị ở bước hiện tại.
     def _view(self) -> list[Node | None]:
         if self._forest is None:
             return [self.root]
         return [climb(n) if n is not None else None for n in self._forest]
 
+    # Lưu trạng thái cây và các nút cần tô sáng của một bước.
     def _record(
         self,
         action: str,
@@ -280,5 +294,6 @@ class SplayCore:
             self._record(case, msg, SLIDE_OF_CASE[case], [x, p, g])
 
 
+# Viết hoa chữ đầu của từng phần trong tên phép quay.
 def _title(case: str) -> str:
     return "-".join(part.capitalize() for part in case.split("-"))

@@ -12,6 +12,7 @@ SCENARIO_TEXT = {
 }
 
 
+# Lấy mẫu các khóa ngẫu nhiên không trùng nhau.
 def random_keys(n: int, rng: random.Random) -> list[int]:
     return rng.sample(range(1, max(100, 3 * n)), n)
 

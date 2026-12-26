@@ -1,5 +1,5 @@
 """Nén và giải nén dữ liệu bằng splay tree (slide 14–18).
-
+Nén và giải nén chuỗi ký tự
 Bước 1: dựng cây nhị phân đầy đủ (hoặc gần đầy đủ) có các chữ cái ở lá.
 Bước 2: đọc từng ký tự, ghi đường đi từ gốc tới lá (0 = trái, 1 = phải), rồi quay nút cha của
 lá đó về gốc. Giải nén làm ngược lại với cùng quy tắc splay, nên hai bên luôn có cùng cây.
@@ -15,6 +15,7 @@ from .core import Node, SplayCore, snapshot
 
 
 class CodeTree(SplayCore):
+    # Kiểm tra bảng chữ cái và dựng cây mã ban đầu.
     def __init__(self, alphabet: list[str]) -> None:
         super().__init__()
         if len(alphabet) < 2:
@@ -24,6 +25,7 @@ class CodeTree(SplayCore):
         self.leaves: dict[str, Node] = {}
         self.root = self._build(alphabet)
 
+    # Dựng cây mã đệ quy với mỗi ký tự nằm ở một lá.
     def _build(self, letters: list[str]) -> Node:
         if len(letters) == 1:
             leaf = self._new_node(letters[0], letters[0])
@@ -37,9 +39,11 @@ class CodeTree(SplayCore):
         node.right.parent = node
         return node
 
+    # Lấy cấu trúc hiện tại của cây mã.
     def state(self) -> list[dict[str, Any]]:
         return snapshot([self.root])
 
+    # Lấy mã bit và đường đi từ gốc đến lá.
     def _code_of(self, leaf: Node) -> tuple[str, list[Node]]:
         bits: list[str] = []
         path = [leaf]
@@ -50,6 +54,7 @@ class CodeTree(SplayCore):
             path.append(cur)
         return "".join(reversed(bits)), list(reversed(path))
 
+    # Đưa nút cha của lá vừa xử lý về gốc.
     def _splay_parent(self, leaf: Node) -> None:
         p = leaf.parent
         if p is None or p.parent is None:
@@ -61,6 +66,7 @@ class CodeTree(SplayCore):
         self.root = p
         self._record("done", f"Cha của '{leaf.label}' đã là gốc.", 16, [p])
 
+    # Mã hóa chuỗi thành dãy bit và ghi các bước splay.
     def encode(self, text: str) -> dict[str, Any]:
         self._begin()
         out: list[str] = []
@@ -84,6 +90,7 @@ class CodeTree(SplayCore):
         steps, stats = self._end()
         return {"bits": "".join(out), "steps": steps, "stats": stats}
 
+    # Đọc dãy bit để khôi phục chuỗi và ghi các bước splay.
     def decode(self, bits: str) -> dict[str, Any]:
         self._begin()
         out: list[str] = []

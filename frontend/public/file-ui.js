@@ -1,12 +1,16 @@
 import { archiveName, MAX_ARCHIVE, MAX_FILE } from "./file-codec.js";
 
+// Định dạng số theo cách viết tiếng Việt.
 const number = n => n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+// Hiển thị dung lượng theo byte, KiB hoặc MiB.
 const size = n => n < 1024 ? n + " byte" :
   n < 1048576 ? number(n / 1024) + " KiB" : number(n / 1048576) + " MiB";
 
+// Khởi tạo tab nén hoặc giải nén tệp và gắn các sự kiện.
 function setupFiles(tab, decode) {
   const panel = document.querySelector(`#tab-${tab} .files-wrap`);
   panel.append(document.getElementById("file-controls").content.cloneNode(true));
+  // Tìm phần tử theo tên lớp trong tab hiện tại.
   const el = name => panel.querySelector("." + name);
   document.getElementById("open-" + tab).onclick = () => document.querySelector(`[data-tab="${tab}"]`).click();
 
@@ -34,26 +38,31 @@ function setupFiles(tab, decode) {
     : "Với DOCX và PDF, SplayLab thử tách các khối nhị phân và chỉ nén phần cấu trúc. Ứng dụng chọn bản nhỏ hơn giữa cách này và nén toàn tệp.";
 
   drop.onclick = () => input.click();
+  // Kiểm tra tệp vừa chọn và đặt lại ô chọn tệp.
   input.onchange = () => {
     if (input.files.length) select(input.files);
     input.value = "";
   };
+  // Cho phép thả tệp và đánh dấu vùng thả.
   drop.ondragover = e => {
     e.preventDefault();
     if (!worker) drop.classList.add("drag");
   };
   drop.ondragleave = () => drop.classList.remove("drag");
+  // Nhận tệp được thả khi bộ xử lý đang rảnh.
   drop.ondrop = e => {
     e.preventDefault();
     drop.classList.remove("drag");
     if (!worker) select(e.dataTransfer.files);
   };
 
+  // Hiển thị thông báo trạng thái hoặc lỗi.
   function message(text, error = false) {
     status.classList.toggle("error", error);
     status.textContent = text;
   }
 
+  // Kiểm tra tệp được chọn và cập nhật nút xử lý.
   function select(files) {
     if (save.hasAttribute("href")) URL.revokeObjectURL(save.href);
     save.removeAttribute("href");
@@ -84,6 +93,7 @@ function setupFiles(tab, decode) {
     }
   }
 
+  // Dừng worker và đặt lại các điều khiển xử lý.
   function finish() {
     worker?.terminate();
     worker = null;
@@ -93,6 +103,7 @@ function setupFiles(tab, decode) {
     run.textContent = label;
   }
 
+  // Hiển thị số liệu và tải tệp kết quả nếu có.
   function showResult({ data, name, mime, sample, bits, codedSize, archiveSize }) {
     const original = decode ? data.length : file.size;
     const archive = decode ? file.size : archiveSize;
@@ -136,6 +147,7 @@ function setupFiles(tab, decode) {
     save.click();
   }
 
+  // Khởi động hoặc hủy tác vụ nén hay giải nén đang chạy.
   run.onclick = () => {
     if (worker) {
       finish();
@@ -149,6 +161,7 @@ function setupFiles(tab, decode) {
     message(decode ? "Đang kiểm tra và giải nén…" : "Đang nén…");
     try {
       worker = new Worker(new URL("./file-worker.js", import.meta.url), { type: "module" });
+      // Cập nhật tiến độ hoặc hiển thị kết quả từ worker.
       worker.onmessage = ({ data }) => {
         if (data.fraction !== undefined) {
           progress.value = data.fraction;
@@ -158,6 +171,7 @@ function setupFiles(tab, decode) {
         if (data.error) message(data.error, true);
         else showResult(data.result);
       };
+      // Đặt lại giao diện và báo lỗi khi worker gặp sự cố.
       worker.onerror = () => {
         finish();
         message("Không thể xử lý tệp. Hãy tải lại trang và thử lại.", true);

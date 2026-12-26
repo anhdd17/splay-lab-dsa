@@ -14,18 +14,22 @@ Result = dict[str, Any]
 
 
 class SplayTree(SplayCore):
+    # Khởi tạo cây rỗng và chọn chế độ tự điều chỉnh.
     def __init__(self, self_adjust: bool = True, record: bool = True) -> None:
         super().__init__(record)
         self.self_adjust = self_adjust
         self.size = 0
 
     # ---- tiện ích ------------------------------------------------------------------------
+    # Lấy danh sách khóa theo thứ tự tăng dần.
     def keys(self) -> list[Any]:
         return [n.key for n in inorder(self.root)]
 
+    # Tính chiều cao của cây theo số cạnh.
     def height(self) -> int:
         return height(self.root)
 
+    # Lấy cấu trúc, kích thước và chiều cao hiện tại của cây.
     def state(self) -> Result:
         return {
             "tree": snapshot([self.root]),
@@ -45,9 +49,11 @@ class SplayTree(SplayCore):
             cur = cur.left if key < cur.key else cur.right
         return None, path
 
+    # Nối nhãn các nút thành chuỗi mô tả đường đi.
     def _path_text(self, path: list[Node]) -> str:
         return " → ".join(n.label for n in path)
 
+    # Đưa nút được truy cập về gốc và ghi bước kết thúc.
     def _finish(self, x: Node | None, what: str) -> None:
         if x is None:
             return
@@ -63,12 +69,14 @@ class SplayTree(SplayCore):
             [x],
         )
 
+    # Gom kết quả, các bước mô phỏng và số liệu thao tác.
     def _result(self, found: bool, **extra: Any) -> Result:
         steps, stats = self._end()
         return {"found": found, "steps": steps, "stats": stats, "size": self.size,
                 "height": self.height(), **extra}
 
     # ---- tìm kiếm (slide 8) --------------------------------------------------------------
+    # Tìm khóa, rồi splay nút tìm thấy hoặc nút cuối đã duyệt nếu bật tự điều chỉnh.
     def search(self, key: Any) -> Result:
         self._begin()
         x, path = self._walk(key)
@@ -131,6 +139,7 @@ class SplayTree(SplayCore):
         return self._result(False, inserted=True)
 
     # ---- xóa (slide 12–13) ---------------------------------------------------------------
+    # Xóa khóa theo chế độ của cây, dùng tách và nối khi bật splay.
     def delete(self, key: Any) -> Result:
         if not self.self_adjust:
             return self._delete_bst(key)
@@ -241,6 +250,7 @@ class SplayTree(SplayCore):
         self._record("remove", f"Xóa {key} như cây nhị phân tìm kiếm (cách 1).", 12, [])
         return self._result(True, deleted=True)
 
+    # Thay nút cũ bằng gốc cây con mới và cập nhật liên kết cha.
     def _transplant(self, u: Node, v: Node | None) -> None:
         if u.parent is None:
             self.root = v

@@ -29,6 +29,7 @@ NAMES = {"sequential": "Tuần tự", "working_set": "Working set (3 khoá)", "z
 SEEDS = [1, 2, 3, 4, 5]
 
 
+# Đo chi phí, chiều cao và số phép quay của hai cây trên cùng kịch bản.
 def run(scenario: str, n: int, seed: int) -> dict[str, float]:
     ops = make_ops(scenario, n, random.Random(seed), searches=4 * n)
     res: dict[str, float] = {}
@@ -52,6 +53,7 @@ def run(scenario: str, n: int, seed: int) -> dict[str, float]:
     return res
 
 
+# Lấy số nút đã duyệt ở từng thao tác trong kịch bản tuần tự.
 def per_op_curve(n: int) -> tuple[list[int], list[int]]:
     ops = make_ops("sequential", n, random.Random(1))
     s, b = SplayTree(record=False), SplayTree(self_adjust=False, record=False)
@@ -60,6 +62,7 @@ def per_op_curve(n: int) -> tuple[list[int], list[int]]:
     return cs, cb
 
 
+# Chạy các thực nghiệm và xuất bảng cùng biểu đồ cho báo cáo.
 def main() -> None:
     (OUT / "tables").mkdir(parents=True, exist_ok=True)
     (OUT / "figures").mkdir(parents=True, exist_ok=True)

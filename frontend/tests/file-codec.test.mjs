@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { crc32 } from "node:zlib";
 import { compress, compressForDownload, decompress, MAX_FILE } from "../public/file-codec.js";
 
+// Chuyển chuỗi mẫu thành mảng byte UTF-8.
 const text = value => new TextEncoder().encode(value);
 
 test("Khôi phục đúng tên và toàn bộ byte của từng định dạng", () => {
@@ -100,6 +101,7 @@ function binaryData(n) {
   });
 }
 
+// Tạo mẫu DOCX có các khối ZIP để kiểm tra nén chọn lọc.
 function docxFixture() {
   const chunks = [];
   for (const size of [0, 5000, 0, 4000, 0]) {
@@ -115,6 +117,7 @@ function docxFixture() {
   return new Uint8Array(Buffer.concat(chunks));
 }
 
+// Tạo mẫu PDF có các khối stream để kiểm tra nén chọn lọc.
 function pdfFixture(block = binaryData(8000)) {
   return new Uint8Array(Buffer.concat([
     text("%PDF-1.7\n"), text("<< /Type /Page >>\n".repeat(100)),

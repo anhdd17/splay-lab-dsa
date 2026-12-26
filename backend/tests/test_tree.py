@@ -14,6 +14,7 @@ def shape(n: Node | None) -> object:
     return (n.key, shape(n.left), shape(n.right))
 
 
+# Kiểm tra thứ tự khóa, kích thước và liên kết cha của cây.
 def check_invariants(t: SplayTree) -> None:
     keys = t.keys()
     assert keys == sorted(keys)
@@ -26,11 +27,13 @@ def check_invariants(t: SplayTree) -> None:
                 assert c.parent is n
 
 
+# Lấy tên thao tác từ các bước mô phỏng.
 def actions(res: dict) -> list[str]:
     return [s["action"] for s in res["steps"]]
 
 
 # ---- từng trường hợp splay (slide 5–7) -------------------------------------------------------
+# Kiểm tra phép quay Zig khi nút là con trái của gốc.
 def test_zig_slide5() -> None:
     t = SplayTree()
     t.build([2, 1])  # P=2 là gốc, X=1 là con trái
@@ -40,6 +43,7 @@ def test_zig_slide5() -> None:
     assert res["stats"]["rotations"] == 1
 
 
+# Kiểm tra phép quay Zag khi nút là con phải của gốc.
 def test_zag_slide5() -> None:
     t = SplayTree()
     t.build([1, 2])
@@ -48,6 +52,7 @@ def test_zag_slide5() -> None:
     assert shape(t.root) == (2, (1, None, None), None)
 
 
+# Kiểm tra phép quay đôi khi hai nút cùng nằm bên trái.
 def test_zig_zig_slide6() -> None:
     # G=3, P=2, X=1 cùng phía trái → quay P quanh G trước, rồi X quanh P.
     t = SplayTree()
@@ -57,6 +62,7 @@ def test_zig_zig_slide6() -> None:
     assert shape(t.root) == (1, None, (2, None, (3, None, None)))
 
 
+# Kiểm tra phép quay đôi khi nút ở bên phải và cha ở bên trái.
 def test_zag_zig_slide7() -> None:
     # X=2 là con phải của P=1, P là con trái của G=3.
     t = SplayTree()
@@ -66,6 +72,7 @@ def test_zag_zig_slide7() -> None:
     assert shape(t.root) == (2, (1, None, None), (3, None, None))
 
 
+# Kiểm tra phép quay đôi khi nút ở bên trái và cha ở bên phải.
 def test_zig_zag_slide7() -> None:
     t = SplayTree()
     t.build([1, 3, 2])
@@ -75,6 +82,7 @@ def test_zig_zag_slide7() -> None:
 
 
 # ---- tìm kiếm (slide 8) -----------------------------------------------------------------------
+# Kiểm tra tìm trượt đưa nút cuối đã duyệt về gốc.
 def test_search_miss_splays_last_node() -> None:
     t = SplayTree()
     t.build([50, 30, 70, 20, 40])
@@ -85,6 +93,7 @@ def test_search_miss_splays_last_node() -> None:
 
 
 # ---- chèn (slide 11) --------------------------------------------------------------------------
+# Kiểm tra chèn khóa mới hoặc trùng đều đưa nút về gốc.
 def test_insert_splays_new_node_and_duplicate() -> None:
     t = SplayTree()
     t.build([50, 30, 70])
@@ -95,6 +104,7 @@ def test_insert_splays_new_node_and_duplicate() -> None:
     assert t.root.key == 30 and t.size == 4
 
 
+# Kiểm tra chèn giữ nguyên gốc khi tắt splay.
 def test_insert_without_splay_option() -> None:
     t = SplayTree()
     t.build([50, 30])
@@ -103,6 +113,7 @@ def test_insert_without_splay_option() -> None:
 
 
 # ---- xóa: đúng ví dụ "Xóa 8" ở slide 13 -------------------------------------------------------
+# Kiểm tra các bước xóa khóa 8 theo ví dụ slide 13.
 def test_delete_8_matches_slide13() -> None:
     t = SplayTree()
     t.build([10, 5, 15, 2, 8, 13, 20, 6, 9])
@@ -124,6 +135,7 @@ def test_delete_8_matches_slide13() -> None:
     check_invariants(t)
 
 
+# Kiểm tra xóa khóa vắng mặt vẫn splay nút cuối đã duyệt.
 def test_delete_missing_splays_last_node() -> None:
     t = SplayTree()
     t.build([10, 5, 15])
@@ -132,6 +144,7 @@ def test_delete_missing_splays_last_node() -> None:
     assert t.size == 3
 
 
+# Kiểm tra xóa nút có cây trái rỗng sẽ giữ cây phải.
 def test_delete_with_empty_left_uses_right() -> None:
     t = SplayTree()
     t.build([1, 2, 3])
@@ -140,6 +153,7 @@ def test_delete_with_empty_left_uses_right() -> None:
     check_invariants(t)
 
 
+# Kiểm tra bước tách hiển thị đủ nút xóa và hai cây con.
 def test_split_step_shows_forest() -> None:
     t = SplayTree()
     t.build([10, 5, 15])
@@ -151,6 +165,7 @@ def test_split_step_shows_forest() -> None:
 
 
 # ---- in-order layout giữ nguyên cột khi quay ---------------------------------------------------
+# Kiểm tra vị trí ngang của nút được giữ qua các phép quay.
 def test_snapshot_columns_stable_across_rotations() -> None:
     t = SplayTree()
     t.build([5, 3, 8, 1, 4, 7, 9])
@@ -166,6 +181,7 @@ ops = st.lists(
 )
 
 
+# Đối chiếu thao tác ngẫu nhiên trên cây với tập hợp Python.
 @settings(max_examples=300, deadline=None)
 @given(ops, st.booleans())
 def test_matches_python_set(seq: list[tuple[str, int]], self_adjust: bool) -> None:

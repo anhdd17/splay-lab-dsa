@@ -5,6 +5,7 @@ import pytest
 from splayviz.autocomplete import Autocomplete, parse_words
 
 
+# Kiểm tra kết quả chứa đủ các từ khớp tiền tố.
 def test_prefix_matches_are_complete() -> None:
     words = ["splay", "split", "sort", "stack", "tree", "spline", "sp", "s"]
     ac = Autocomplete(words)
@@ -12,6 +13,7 @@ def test_prefix_matches_are_complete() -> None:
     assert sorted(s["word"] for s in res["suggestions"]) == ["sp", "splay", "spline", "split"]
 
 
+# Kiểm tra từ vừa chọn được ưu tiên gợi ý.
 def test_selected_word_becomes_top_suggestion() -> None:
     ac = Autocomplete()
     ac.select("rotate")
@@ -23,6 +25,7 @@ def test_selected_word_becomes_top_suggestion() -> None:
     assert sug["rotate"] <= sug["range"]
 
 
+# Kiểm tra gõ tiền tố giữ nguyên cấu trúc cây.
 def test_suggest_does_not_restructure() -> None:
     ac = Autocomplete()
     before = ac.state()["tree"]
@@ -30,6 +33,7 @@ def test_suggest_does_not_restructure() -> None:
     assert ac.state()["tree"] == before
 
 
+# Kiểm tra chọn từ mới sẽ chèn từ vào cây.
 def test_select_new_word_inserts() -> None:
     ac = Autocomplete()
     n = ac.tree.size
@@ -38,6 +42,7 @@ def test_select_new_word_inserts() -> None:
     assert ac.tree.root is not None and ac.tree.root.key == "treap"
 
 
+# Kiểm tra tách từ, bỏ trùng và từ chối đầu vào sai.
 def test_parse_words() -> None:
     assert parse_words("Heap, trie;  heap\nqueue") == ["heap", "trie", "queue"]
     assert parse_words("cây  nhịphân") == ["cây", "nhịphân"]
@@ -46,6 +51,7 @@ def test_parse_words() -> None:
             parse_words(bad)
 
 
+# Kiểm tra thêm nhiều từ và đưa từ cuối về gốc.
 def test_add_words_inserts_and_splays_last() -> None:
     ac = Autocomplete(["tree", "splay"])
     res = ac.add_words(["heap", "trie", "splay"])
@@ -55,6 +61,7 @@ def test_add_words_inserts_and_splays_last() -> None:
     assert any(s["action"] == "insert" for s in res["steps"])
 
 
+# Kiểm tra việc thêm từ tuân thủ giới hạn từ điển.
 def test_add_words_respects_capacity() -> None:
     ac = Autocomplete(["a", "b"])
     with pytest.raises(ValueError):
@@ -62,6 +69,7 @@ def test_add_words_respects_capacity() -> None:
     assert ac.tree.size == 2
 
 
+# Kiểm tra trạng thái từ điển sau khi xóa từ.
 def test_delete_word() -> None:
     ac = Autocomplete(["heap", "splay", "tree"])
     res = ac.delete_word("Splay")

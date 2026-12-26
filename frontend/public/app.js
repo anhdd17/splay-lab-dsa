@@ -3,6 +3,7 @@
 // ============================================================================
 // Gọi API (mỗi tab trình duyệt có một phiên riêng trên server)
 // ============================================================================
+// Lấy hoặc tạo mã phiên trình duyệt cho các yêu cầu API.
 const SID = (() => {
   let s = localStorage.getItem("splayviz-sid");
   if (!s) {
@@ -12,6 +13,7 @@ const SID = (() => {
   return s;
 })();
 
+// Gọi API kèm mã phiên và hiển thị lỗi từ máy chủ.
 async function api(path, body) {
   const opt = { headers: { "X-Session": SID } };
   if (body !== undefined) {
@@ -30,6 +32,7 @@ async function api(path, body) {
 }
 
 let toastTimer = null;
+// Hiển thị thông báo ngắn rồi tự ẩn.
 function toast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -46,6 +49,7 @@ const ROTATIONS = new Set(["zig", "zag", "zig-zig", "zag-zag", "zig-zag", "zag-z
 const TREE_TAGS = ["L", "delete_node", "R"];
 
 class TreeView {
+  // Tạo các lớp SVG để vẽ cây và bật phóng to, thu nhỏ.
   constructor(svgSel, { code = false } = {}) {
     this.svg = d3.select(svgSel);
     this.code = code;
@@ -63,11 +67,13 @@ class TreeView {
     this.svg.attr("preserveAspectRatio", "xMidYMin meet").attr("viewBox", "0 0 600 300");
   }
 
+  // Tính chiều rộng của nút theo nhãn và loại cây.
   width(n) {
     if (this.code) return n.leaf ? 30 : 16;
     return Math.max(34, n.label.length * 8 + 16);
   }
 
+  // Tính tọa độ nút theo thứ tự duyệt và độ sâu.
   layout(nodes) {
     // Xếp theo thứ tự trung thứ tự, mỗi nút chiếm đúng bề rộng nhãn của nó. Độ rộng chỉ phụ
     // thuộc nhãn nên cột của một nút không đổi khi quay.
@@ -86,6 +92,7 @@ class TreeView {
     return pos;
   }
 
+  // Vẽ trạng thái cây mới và tô sáng các nút liên quan.
   render(nodes, hl = {}, duration = 500) {
     const pos = this.layout(nodes);
     const path = new Set(hl.path || []);
@@ -137,6 +144,7 @@ class TreeView {
 
     // Nhãn 0/1 trên cạnh (chỉ ở cây mã nén).
     const labelData = this.code ? edgeData : [];
+    // Tính vị trí giữa cạnh để đặt nhãn bit.
     const mid = (d) => {
       const a = pos.get(d.parent), b = pos.get(d.id);
       return `translate(${(a.x + b.x) / 2},${(a.y + b.y) / 2})`;
@@ -168,6 +176,7 @@ class TreeView {
       .attr("x", (d) => pos.get(d.id).x).attr("y", (d) => pos.get(d.id).y - 28);
 
     // Nút.
+    // Chọn các lớp CSS theo vai trò và trạng thái của nút.
     const cls = (d) => {
       const c = ["node"];
       if (this.code) c.push(d.leaf ? "leafcode" : "internal");
@@ -179,6 +188,7 @@ class TreeView {
       if (d.role === "delete") c.push("delete");
       return c.join(" ");
     };
+    // Tạo phép dịch SVG để đặt nút vào đúng tọa độ.
     const tr = (d) => `translate(${pos.get(d.id).x},${pos.get(d.id).y})`;
     this.gNodes.selectAll("g.node").data(nodes, (d) => d.id).join(
       (enter) => {
@@ -207,6 +217,7 @@ const ACTION_NAME = {
   split: "Tách", join: "Nối", remove: "Xóa", empty: "Rỗng", start: "Bắt đầu", emit: "Mã hoá",
 };
 
+// Chọn lớp CSS cho nhãn của thao tác.
 function badgeClass(action) {
   if (action === "zig" || action === "zag") return "zig";
   if (action === "zig-zig" || action === "zag-zag") return "zigzig";
@@ -214,11 +225,13 @@ function badgeClass(action) {
   return "other";
 }
 
+// Lấy tên hiển thị của thao tác mô phỏng.
 function actionLabel(action) {
   if (ROTATIONS.has(action)) return action.split("-").map((s) => s[0].toUpperCase() + s.slice(1)).join("-");
   return ACTION_NAME[action] || action;
 }
 
+// Xác định nút và đường đi cần tô sáng ở một bước.
 function highlightOf(step) {
   if (ROTATIONS.has(step.action)) {
     return { main: step.focus[0], focus: step.focus.slice(1) };
@@ -230,6 +243,7 @@ function highlightOf(step) {
 }
 
 class Player {
+  // Tạo bộ điều khiển phát lại và gắn sự kiện cho các nút.
   constructor(elId, view, { onStep } = {}) {
     this.view = view;
     this.onStep = onStep;
@@ -267,10 +281,13 @@ class Player {
     this.setMessage("Chọn một thao tác để bắt đầu.");
   }
 
+  // Đọc thời gian chờ giữa hai bước theo thanh tốc độ.
   interval() { return Number(this.speed.value); }
 
+  // Cập nhật nội dung mô tả bước hiện tại.
   setMessage(html) { this.msg.innerHTML = html; }
 
+  // Hiển thị số liệu của thao tác đang phát lại.
   setStats(stats) {
     if (!stats) { this.statsEl.textContent = ""; return; }
     const parts = [];
@@ -280,6 +297,7 @@ class Player {
     this.statsEl.textContent = parts.join(" · ");
   }
 
+  // Nạp các bước mới và bắt đầu phát nếu được bật.
   load(steps, stats, { autoplay = true } = {}) {
     this.pause();
     this.steps = steps;
@@ -288,6 +306,7 @@ class Player {
     if (autoplay && steps.length > 1) this.play();
   }
 
+  // Xóa lượt phát hiện tại và hiển thị trạng thái mới.
   clear(message, tree) {
     this.pause();
     this.steps = [];
@@ -297,6 +316,7 @@ class Player {
     if (tree) this.view.render(tree, {});
   }
 
+  // Hiển thị cây, mô tả và số thứ tự của bước được chọn.
   show(i) {
     if (!this.steps.length) return;
     this.i = i;
@@ -309,9 +329,11 @@ class Player {
     if (this.onStep) this.onStep(s, i, this.steps);
   }
 
+  // Bắt đầu tự động phát các bước mô phỏng.
   play() {
     if (this.i >= this.steps.length - 1) this.show(0);
     this.playBtn.textContent = "⏸";
+    // Chuyển sang bước kế hoặc dừng ở bước cuối.
     const tick = () => {
       if (this.i >= this.steps.length - 1) return this.pause();
       this.show(this.i + 1);
@@ -320,6 +342,7 @@ class Player {
     this.timer = setTimeout(tick, this.interval());
   }
 
+  // Tạm dừng phát và cập nhật nút điều khiển.
   pause() {
     clearTimeout(this.timer);
     this.timer = null;
@@ -327,10 +350,12 @@ class Player {
   }
 }
 
+// Thoát ký tự đặc biệt trước khi chèn văn bản vào HTML.
 function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
+// Thêm thao tác vào đầu lịch sử và giới hạn 30 mục.
 function addHistory(listId, text) {
   const ol = document.getElementById(listId);
   const li = document.createElement("li");
@@ -346,14 +371,18 @@ const play = (() => {
   const view = new TreeView("#play-svg");
   const player = new Player("play-player", view);
   let keys = [];
+  // Tìm phần tử giao diện theo ID.
   const $ = (id) => document.getElementById(id);
 
+  // Lưu các khóa hiện có để chọn thao tác ngẫu nhiên.
   function remember(tree) { keys = tree.map((n) => Number(n.label)); }
 
+  // Tạo mô tả số nút và chiều cao của cây.
   function summary(st) {
     return `Cây có ${st.size} nút, chiều cao ${st.height}.`;
   }
 
+  // Dựng lại cây theo mẫu đang chọn và xóa lịch sử.
   async function reset() {
     const st = await api("/api/tree/reset", { preset: $("play-preset").value, n: Number($("play-n").value) });
     remember(st.tree);
@@ -361,6 +390,7 @@ const play = (() => {
     player.clear(summary(st), st.tree);
   }
 
+  // Gửi thao tác cây tới API và phát các bước trả về.
   async function op(kind, key) {
     if (!Number.isInteger(key)) return toast("Nhập khoá là số nguyên.");
     const body = { op: kind, key, splay: $("play-splay-insert").checked };
@@ -377,6 +407,7 @@ const play = (() => {
     player.load(res.steps, res.stats);
   }
 
+  // Chọn và thực hiện thao tác cây ngẫu nhiên.
   function randomOp() {
     const r = Math.random();
     const existing = keys.length ? keys[Math.floor(Math.random() * keys.length)] : 1;
@@ -385,6 +416,7 @@ const play = (() => {
     return op("delete", existing);
   }
 
+  // Đọc khóa dạng số từ ô nhập.
   const key = () => Number($("play-key").value);
   $("play-search").onclick = () => op("search", key());
   $("play-insert").onclick = () => op("insert", key());
@@ -402,6 +434,7 @@ const play = (() => {
 const ac = (() => {
   const view = new TreeView("#ac-svg");
   const player = new Player("ac-player", view);
+  // Tìm phần tử giao diện theo ID.
   const $ = (id) => document.getElementById(id);
   const input = $("ac-input");
   const list = $("ac-suggest");
@@ -409,6 +442,7 @@ const ac = (() => {
   let sel = -1;
   let debounce = null;
 
+  // Vẽ danh sách gợi ý và đánh dấu từ đang được chọn.
   function drawList() {
     list.innerHTML = "";
     current.forEach((s, i) => {
@@ -420,6 +454,7 @@ const ac = (() => {
     });
   }
 
+  // Lấy gợi ý theo tiền tố và tô sáng đường tìm trên cây.
   async function suggest() {
     const prefix = input.value.trim();
     player.pause();
@@ -442,8 +477,10 @@ const ac = (() => {
       : `Không có từ nào bắt đầu bằng "<b>${escapeHtml(prefix)}</b>". Enter để thêm từ mới.`);
   }
 
+  // Cập nhật số từ đang có trong từ điển.
   function setCount(size) { $("ac-count").textContent = `(${size} từ)`; }
 
+  // Thêm các từ đã nhập và hiển thị các bước cập nhật cây.
   async function addWords() {
     const text = $("ac-word").value.trim();
     if (!text) return toast("Nhập từ cần thêm.");
@@ -458,6 +495,7 @@ const ac = (() => {
     player.load(res.steps, res.stats);
   }
 
+  // Xóa từ đã nhập và hiển thị kết quả.
   async function deleteWord() {
     const word = $("ac-word").value.trim();
     if (!word) return toast("Nhập từ cần xóa.");
@@ -470,6 +508,7 @@ const ac = (() => {
     player.load(res.steps, res.stats);
   }
 
+  // Chọn từ rồi phát các bước đưa từ về gốc.
   async function choose(word) {
     const res = await api("/api/ac/select", { word });
     setCount(res.size);
@@ -482,6 +521,7 @@ const ac = (() => {
   }
 
   input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(suggest, 120); });
+  // Di chuyển trong danh sách gợi ý và xác nhận từ bằng bàn phím.
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" && current.length) { sel = (sel + 1) % current.length; drawList(); e.preventDefault(); }
     if (e.key === "ArrowUp" && current.length) { sel = (sel - 1 + current.length) % current.length; drawList(); e.preventDefault(); }
@@ -495,6 +535,7 @@ const ac = (() => {
   $("ac-add").onclick = addWords;
   $("ac-del").onclick = deleteWord;
   $("ac-word").addEventListener("keydown", (e) => { if (e.key === "Enter") addWords(); });
+  // Khôi phục từ điển mặc định và xóa lịch sử.
   $("ac-reset").onclick = async () => {
     const st = await api("/api/ac/reset", {});
     setCount(st.size);
@@ -502,6 +543,7 @@ const ac = (() => {
     player.clear(`Từ điển có ${st.size} từ, chiều cao ${st.height}.`, st.tree);
   };
 
+  // Tải trạng thái từ điển khi mở giao diện.
   async function init() {
     const st = await api("/api/ac/state");
     setCount(st.size);
@@ -515,11 +557,13 @@ const ac = (() => {
 // ============================================================================
 const code = (() => {
   const view = new TreeView("#code-svg", { code: true });
+  // Tìm phần tử giao diện theo ID.
   const $ = (id) => document.getElementById(id);
   const out = $("code-output");
   let mode = "encode";
   let source = "";
 
+  // Cập nhật đoạn chuỗi và dãy bit đã xử lý ở bước hiện tại.
   function onStep(step, i, steps) {
     let last = null;
     for (let j = i; j >= 0; j--) if (steps[j].action === "emit") { last = steps[j]; break; }
@@ -539,6 +583,7 @@ const code = (() => {
 
   const player = new Player("code-player", view, { onStep });
 
+  // Mã hóa chuỗi qua API và hiển thị từng bước.
   async function encode(text, autoplay = true) {
     mode = "encode";
     source = text;
@@ -547,6 +592,7 @@ const code = (() => {
     player.load(res.steps, res.stats, { autoplay });
   }
 
+  // Giải mã dãy bit qua API và hiển thị từng bước.
   async function decode() {
     mode = "decode";
     source = $("code-bits").value.trim();
@@ -565,16 +611,19 @@ const code = (() => {
 const cmp = (() => {
   const vSplay = new TreeView("#cmp-svg-splay");
   const vBst = new TreeView("#cmp-svg-bst");
+  // Tìm phần tử giao diện theo ID.
   const $ = (id) => document.getElementById(id);
   const slider = $("cmp-slider");
   let data = null;
   let timer = null;
 
+  // Tìm mã định danh của nút ứng với khóa cần tô sáng.
   function nodeId(tree, key) {
     const n = tree.find((d) => d.label === String(key));
     return n ? n.id : undefined;
   }
 
+  // Hiển thị hai cây và số liệu tại thao tác được chọn.
   function show(i, dur = 300) {
     if (!data) return;
     const f = data.frames[i];
@@ -583,6 +632,7 @@ const cmp = (() => {
     vBst.render(f.bst.tree, { main: nodeId(f.bst.tree, f.key) }, dur);
     const verb = f.op === "insert" ? "Chèn" : "Tìm";
     $("cmp-label").textContent = `Thao tác ${i + 1}/${data.frames.length}: ${verb} ${f.key}`;
+    // Cộng số nút đã duyệt của một cây đến thao tác hiện tại.
     const sum = (k) => d3.sum(data.frames.slice(0, i + 1), (x) => x[k].stats.comparisons);
     const rot = d3.sum(data.frames.slice(0, i + 1), (x) => x.splay.stats.rotations);
     $("cmp-stats").innerHTML =
@@ -593,6 +643,7 @@ const cmp = (() => {
     drawChart(i);
   }
 
+  // Vẽ biểu đồ chi phí từng thao tác và đánh dấu bước hiện tại.
   function drawChart(cursor) {
     const svg = d3.select("#cmp-chart");
     const W = svg.node().clientWidth || 800, H = svg.node().clientHeight || 190;
@@ -627,6 +678,7 @@ const cmp = (() => {
       .attr("fill", "#616e7c").text("Số nút duyệt mỗi thao tác");
   }
 
+  // Chạy kịch bản so sánh đã chọn và hiển thị thao tác đầu tiên.
   async function run() {
     stop();
     data = await api("/api/compare/run", { scenario: $("cmp-scenario").value, n: Number($("cmp-n").value) });
@@ -635,7 +687,9 @@ const cmp = (() => {
     show(0, 0);
   }
 
+  // Dừng phát tự động kịch bản so sánh.
   function stop() { clearInterval(timer); timer = null; $("cmp-play").textContent = "▶"; }
+  // Bật hoặc tắt phát tự động các bước so sánh.
   function playToggle() {
     if (!data) return;
     if (timer) return stop();
@@ -671,7 +725,9 @@ document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click",
 // ============================================================================
 (() => {
   const modal = document.getElementById("help");
+  // Mở hộp hướng dẫn.
   const open = () => { modal.hidden = false; };
+  // Đóng hộp hướng dẫn và lưu trạng thái đã xem.
   const close = () => { modal.hidden = true; localStorage.setItem("splaylab-help-seen", "1"); };
   document.getElementById("help-open").onclick = open;
   document.getElementById("help-close").onclick = close;

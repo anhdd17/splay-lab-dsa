@@ -25,6 +25,7 @@
  const buttons=Array.from(root.querySelectorAll('.choice button')),svg=root.querySelector('svg')
  const next=root.querySelector('[data-next]'),back=root.querySelector('[data-back]')
  let i=0,j=0
+ // Vẽ cây và cập nhật điều khiển theo bước hiện tại.
  function draw(){
  const [label,hot,other,detail,nodes]=all[i][j]
  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
@@ -39,6 +40,7 @@
  svg.setAttribute('aria-label',label+'. '+nodes.map(([v,p,d,s])=>p===null?'Gốc '+v:v+' là con '+(s==='L'?'trái':'phải')+' của '+p).join('. '))
  nodes.forEach(([v,p,d],k)=>pos[v]=[w/2+dx*(k-(nodes.length-1)/2),26+dy*d])
  svg.replaceChildren()
+ // Tạo và thêm một phần tử SVG vào hình cây.
  function shape(tag,atts,txt){
  const e=document.createElementNS('http://www.w3.org/2000/svg',tag)
  for(const k in atts)e.setAttribute(k,atts[k])
@@ -60,10 +62,12 @@
  shape('text',{x,y:y+1,'font-size':14,'font-weight':a?650:500},v)
  }
  }
+ // Chuyển bước hoặc ví dụ và lưu trạng thái mới.
  function set(a,b){
  i=a;j=b;draw()
  window.openai?.setWidgetState?.({modelContent:{example:buttons[i].textContent,step:j+1},privateContent:{i,j}})?.catch(()=>{})
  }
+ // Khôi phục bước đã lưu hoặc quay về bước đầu tiên.
  function restore(s){
  let v=s?.privateContent
  if(Number.isInteger(v?.i)&&Number.isInteger(v?.j)&&all[v.i]?.[v.j]){i=v.i;j=v.j}else{i=0;j=0}

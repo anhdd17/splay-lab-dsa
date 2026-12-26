@@ -45,6 +45,7 @@ def parse_words(text: str) -> list[str]:
 
 
 class Autocomplete:
+    # Dựng cây từ điển từ danh sách từ ban đầu.
     def __init__(self, words: list[str] | None = None, seed_order: int = 7) -> None:
         self.tree = SplayTree()
         words = sorted({w.lower() for w in (words or DEFAULT_WORDS)})
@@ -52,10 +53,12 @@ class Autocomplete:
         order = sorted(words, key=lambda w: (hash_stable(w, seed_order), w))
         self.tree.build(order, splay=False)
 
+    # Lấy cấu trúc cây từ điển, số từ và chiều cao.
     def state(self) -> dict[str, Any]:
         return {"tree": snapshot([self.tree.root]), "size": self.tree.size,
                 "height": self.tree.height()}
 
+    # Gợi ý từ khớp tiền tố, ưu tiên các nút gần gốc.
     def suggest(self, prefix: str, k: int = 5) -> dict[str, Any]:
         prefix = prefix.lower()
         path: list[Node] = []
@@ -129,6 +132,7 @@ class Autocomplete:
         res["word"] = word.strip().lower()
         return res
 
+    # Đưa từ được chọn về gốc, thêm từ nếu chưa có.
     def select(self, word: str) -> dict[str, Any]:
         word = word.strip().lower()
         if not word:
@@ -143,6 +147,7 @@ class Autocomplete:
         return res
 
 
+# Tính mã băm ổn định để xếp thứ tự chèn từ ban đầu.
 def hash_stable(word: str, seed: int) -> int:
     h = seed
     for ch in word:

@@ -17,6 +17,7 @@ const TYPES = {
   txt: "text/plain",
 };
 
+// Kiểm tra tên tệp và xác định tên bản nén cùng kiểu MIME.
 function checkName(name) {
   const match = /^(.+)\.(pdf|docx|txt)$/i.exec(name);
   if (!match || /[\/\\:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)) {
@@ -28,12 +29,14 @@ function checkName(name) {
   return { archive, mime };
 }
 
+// Tạo tên tải xuống cho bản nén.
 export function archiveName(name) {
   return checkName(name).archive;
 }
 
 // TXT phải mở được như văn bản. Mỗi khối 3 byte tạo 4 ký tự Base64.
 // Chia khối để tránh tạo chuỗi nhị phân lớn hoặc vượt giới hạn đối số của JS.
+// Đóng gói dữ liệu nén thành văn bản Base64 có tiền tố SPLY.
 function toText(bytes) {
   const length = TEXT_PREFIX.length + 4 * Math.ceil(bytes.length / 3);
   if (length > MAX_ARCHIVE) throw new Error("Tệp nén vượt giới hạn 96 MiB.");
@@ -47,6 +50,7 @@ function toText(bytes) {
   return result;
 }
 
+// Giải mã phần Base64 thành dữ liệu nén nhị phân.
 function fromText(bytes) {
   const length = bytes.length - TEXT_PREFIX.length;
   if (length <= 0 || length % 4) throw new Error(INVALID);
@@ -67,16 +71,19 @@ function fromText(bytes) {
   return result.subarray(0, written);
 }
 
+// Nhận diện dấu đầu tệp nén SplayLab.
 export function isArchive(bytes) {
   return bytes.length >= 5 && new DataView(bytes.buffer, bytes.byteOffset).getUint32(0) === MAGIC
     && (bytes[4] === 1 || bytes[4] === 2 || bytes[4] === TEXT_PREFIX.charCodeAt(4));
 }
 
+// Tạo bảng tra để tính CRC32 theo từng byte.
 const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
   for (let j = 0; j < 8; j++) i = (i >>> 1) ^ ((i & 1) ? 0xedb88320 : 0);
   return i;
 });
 
+// Tính CRC32 để phát hiện dữ liệu tệp bị lỗi.
 function crc32(bytes) {
   let crc = -1;
   for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 255];
@@ -86,6 +93,7 @@ function crc32(bytes) {
 // Cây đầy đủ 256 lá, chỉ số 0 là rỗng, 1..255 là nút trong, 256+b là lá của byte b.
 // Dùng mảng để không tạo đối tượng mới cho từng byte hoặc lưu ảnh chụp từng bước.
 class ByteTree {
+  // Khởi tạo cây mã đầy đủ với 256 lá cho các giá trị byte.
   constructor() {
     this.root = 1;
     this.parent = new Uint16Array(512);
@@ -98,6 +106,7 @@ class ByteTree {
     }
   }
 
+  // Quay nút trong lên trên cha và cập nhật liên kết.
   rotate(x) {
     const { parent, left, right } = this;
     const p = parent[x], g = parent[p];
@@ -132,6 +141,7 @@ class ByteTree {
 }
 
 // Mỗi giá trị byte trước đó chọn một cây riêng. Hai chiều cùng bắt đầu với ngữ cảnh 0.
+// Mã hóa byte thành bit hoặc giải mã bit về byte bằng cây Splay.
 function transform(plain, packed, offset, bitLimit, progress) {
   const decoding = bitLimit !== null;
   const trees = [];
@@ -184,6 +194,7 @@ function transform(plain, packed, offset, bitLimit, progress) {
   return { packed, bits, sample };
 }
 
+// Nén tệp và chọn bản nhỏ hơn giữa nén toàn tệp và nén chọn lọc.
 export function compress(name, plain, progress = () => {}) {
   const { archive, mime } = checkName(name);
   if (isArchive(plain)) throw new Error("Tệp này đã được nén. Hãy chuyển sang tab Giải nén.");
@@ -229,11 +240,13 @@ export function compress(name, plain, progress = () => {}) {
 
 // So sánh sau khi đã tính cả tên, CRC, bảng vị trí và Base64. Worker chỉ gửi
 // thống kê nếu không giảm dung lượng, tránh tạo liên kết tải cho tệp lớn hơn.
+// Chỉ trả dữ liệu tải xuống khi bản nén nhỏ hơn tệp gốc.
 export function compressForDownload(name, plain, progress) {
   const { data, ...stats } = compress(name, plain, progress);
   return { ...stats, archiveSize: data.length, data: data.length < plain.length ? data : null };
 }
 
+// Kiểm tra bản nén và khôi phục tên, định dạng, nội dung gốc.
 export function decompress(packed, progress = () => {}) {
   if (packed.length > MAX_ARCHIVE || !isArchive(packed)) throw new Error(INVALID);
   if (packed[4] === TEXT_PREFIX.charCodeAt(4)) packed = fromText(packed);

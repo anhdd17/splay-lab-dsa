@@ -1,10 +1,12 @@
 // Tách các khối dữ liệu nhị phân ra khỏi phần cấu trúc có nhiều chuỗi lặp.
 // Không giải nén ZIP, diễn giải nội dung PDF hoặc sửa byte tài liệu.
 const MAX_PARTS = 65535;
+// Tạo DataView đúng vùng byte của mảng.
 const viewOf = bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
 // DOCX chứa các mục ZIP. Kích thước trong mỗi local header đủ để ghép lại
 // phần dữ liệu theo thứ tự. Nếu thiếu kích thước (data descriptor), dùng SPLY v1.
+// Đọc tiêu đề ZIP để tìm điểm bắt đầu và kích thước khối dữ liệu.
 function zipEntry(view, start) {
   if (start + 30 > view.byteLength || view.getUint32(start, true) !== 0x04034b50) return null;
   const size = view.getUint32(start + 18, true);
@@ -13,6 +15,7 @@ function zipEntry(view, start) {
   return { end, size };
 }
 
+// Tìm vị trí dãy byte từ chỉ số cho trước.
 function findToken(bytes, token, from) {
   let i = bytes.indexOf(token[0], from);
   while (i >= 0 && !token.every((byte, j) => bytes[i + j] === byte)) {
@@ -23,6 +26,7 @@ function findToken(bytes, token, from) {
 
 // Chỉ dùng các dấu phân cách để chọn vùng byte. Ghi lại vị trí và độ dài
 // chính xác, nên kể cả dấu phân cách trùng trong dữ liệu vẫn ghép lại được.
+// Xác định vị trí và độ dài các khối stream của PDF.
 function pdfBlocks(bytes) {
   const blocks = [];
   const stream = new TextEncoder().encode("stream");
@@ -44,6 +48,7 @@ function pdfBlocks(bytes) {
   return blocks;
 }
 
+// Tách phần cấu trúc cần nén và các khối giữ nguyên của DOCX hoặc PDF.
 export function splitSections(source, docx) {
   const view = viewOf(source);
   let blocks = [];
@@ -84,6 +89,7 @@ export function splitSections(source, docx) {
 }
 
 // SPLY v2 : DOCX lưu nối tiếp các khối ZIP, PDF lưu từng bộ (vị trí, độ dài, dữ liệu).
+// Ghép phần cấu trúc và các khối giữ nguyên để khôi phục tệp.
 export function joinSections(structure, stored, docx, total) {
   const headers = viewOf(structure), info = viewOf(stored);
   const result = new Uint8Array(total);

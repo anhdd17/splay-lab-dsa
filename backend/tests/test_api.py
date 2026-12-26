@@ -8,6 +8,7 @@ client = TestClient(app)
 H = {"X-Session": "test"}
 
 
+# Kiểm tra trang chủ và các tài nguyên tĩnh tải được.
 def test_index_and_static() -> None:
     assert client.get("/").status_code == 200
     for asset in (
@@ -18,6 +19,7 @@ def test_index_and_static() -> None:
     assert client.get("/static/tests/file-codec.test.mjs").status_code == 404
 
 
+# Kiểm tra luồng dựng cây và xóa khóa 8 qua API.
 def test_tree_flow_slide13() -> None:
     r = client.post("/api/tree/reset", json={"preset": "slide13"}, headers=H).json()
     assert r["size"] == 9
@@ -28,6 +30,7 @@ def test_tree_flow_slide13() -> None:
     assert r["found"] is True and r["steps"][-1]["tree"][0]["label"]
 
 
+# Kiểm tra kết quả mã hóa và giải mã qua API.
 def test_code_endpoints() -> None:
     r = client.post("/api/code/encode", json={"alphabet": "abcd", "text": "aabcd"}).json()
     assert r["bits"] == "00010101"
@@ -36,6 +39,7 @@ def test_code_endpoints() -> None:
     assert client.post("/api/code/encode", json={"alphabet": "ab", "text": "z"}).status_code == 400
 
 
+# Kiểm tra thứ tự gợi ý sau khi chọn từ qua API.
 def test_autocomplete_endpoints() -> None:
     client.post("/api/ac/reset", headers=H)
     client.post("/api/ac/select", json={"word": "splay"}, headers=H)
@@ -43,6 +47,7 @@ def test_autocomplete_endpoints() -> None:
     assert r["suggestions"][0]["word"] == "splay"
 
 
+# Kiểm tra Splay duyệt ít nút hơn BST trong kịch bản tuần tự.
 def test_compare_sequential_splay_wins_overall() -> None:
     r = client.post("/api/compare/run", json={"scenario": "sequential", "n": 31},
                     headers=H).json()
@@ -51,6 +56,7 @@ def test_compare_sequential_splay_wins_overall() -> None:
     assert r["frames"][30]["bst"]["height"] == 30  # BST suy biến thành đường thẳng
 
 
+# Kiểm tra việc thêm và xóa từ qua API.
 def test_ac_add_and_delete_endpoints() -> None:
     client.post("/api/ac/reset", headers=H)
     n = client.get("/api/ac/state", headers=H).json()["size"]

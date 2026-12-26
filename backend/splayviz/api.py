@@ -27,6 +27,7 @@ app = FastAPI(title="SplayLab")
 
 
 class Session:
+    # Khởi tạo các cây dùng trong một phiên trình duyệt.
     def __init__(self) -> None:
         self.tree = SplayTree()
         self.ac = Autocomplete()
@@ -47,6 +48,7 @@ def session(sid: str | None) -> Session:
     return _sessions[key]
 
 
+# Trả về thứ tự chèn để dựng cây ví dụ ở slide 13.
 def _slide13() -> list[int]:
     return [10, 5, 15, 2, 8, 13, 20, 6, 9]
 
@@ -221,6 +223,7 @@ class DecodeReq(BaseModel):
     bits: str = Field("00010101", max_length=400)
 
 
+# Tạo cây mã và trả lỗi HTTP 400 nếu bảng chữ cái sai.
 def _code_tree(alphabet: str) -> CodeTree:
     try:
         return CodeTree(list(alphabet))
@@ -315,6 +318,7 @@ def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+# Chạy máy chủ SplayLab ở cổng 8000.
 def main() -> None:
     import uvicorn
 
