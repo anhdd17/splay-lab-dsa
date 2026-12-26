@@ -255,7 +255,7 @@ class Player {
       <div class="msg"></div>
       <div class="ctrl">
         <button data-a="first" title="Bước đầu">⏮</button>
-        <button data-a="prev" title="Lùi một bước">◀</button>
+        <button data-a="prev" title="Lùi một bước">|◀</button>
         <button data-a="play" title="Chạy / dừng">▶</button>
         <button data-a="next" title="Tới một bước">▶|</button>
         <button data-a="last" title="Bước cuối">⏭</button>
