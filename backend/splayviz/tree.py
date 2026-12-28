@@ -6,6 +6,7 @@ cách 1 của slide 12) để so sánh trên cùng một dãy thao tác.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .core import Node, SplayCore, depth_of, height, inorder, rightmost, snapshot
@@ -15,13 +16,20 @@ Result = dict[str, Any]
 
 class SplayTree(SplayCore):
     # Khởi tạo cây rỗng và chọn chế độ tự điều chỉnh.
-    def __init__(self, self_adjust: bool = True, record: bool = True) -> None:
+    def __init__(
+        self,
+        self_adjust: bool = True,
+        record: bool = True,
+        *,
+        order_key: Callable[[Any], Any] = lambda key: key,
+    ) -> None:
         super().__init__(record)
         self.self_adjust = self_adjust
         self.size = 0
+        self._order_key = order_key
 
     # ---- tiện ích ------------------------------------------------------------------------
-    # Lấy danh sách khóa theo thứ tự tăng dần.
+    # Lấy danh sách khóa theo thứ tự của cây.
     def keys(self) -> list[Any]:
         return [n.key for n in inorder(self.root)]
 
@@ -41,12 +49,13 @@ class SplayTree(SplayCore):
         """Tìm như cây nhị phân tìm kiếm. Trả về (nút tìm thấy hoặc None, đường đi)."""
         path: list[Node] = []
         cur = self.root
+        order = self._order_key(key)
         while cur is not None:
             path.append(cur)
             self._stats.comparisons += 1
             if key == cur.key:
                 return cur, path
-            cur = cur.left if key < cur.key else cur.right
+            cur = cur.left if order < self._order_key(cur.key) else cur.right
         return None, path
 
     # Nối nhãn các nút thành chuỗi mô tả đường đi.
@@ -122,7 +131,7 @@ class SplayTree(SplayCore):
         else:
             parent = path[-1]
             node.parent = parent
-            if key < parent.key:
+            if self._order_key(key) < self._order_key(parent.key):
                 parent.left = node
             else:
                 parent.right = node

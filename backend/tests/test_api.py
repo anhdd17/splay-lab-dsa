@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
+from splayviz import autocomplete
 from splayviz.api import app
 
 client = TestClient(app)
@@ -40,11 +42,14 @@ def test_code_endpoints() -> None:
 
 
 # Kiểm tra thứ tự gợi ý sau khi chọn từ qua API.
-def test_autocomplete_endpoints() -> None:
+def test_autocomplete_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(autocomplete, "DEFAULT_WORDS", ["đà lạt", "đà nẵng", "dạ lan"])
     client.post("/api/ac/reset", headers=H)
-    client.post("/api/ac/select", json={"word": "splay"}, headers=H)
-    r = client.post("/api/ac/suggest", json={"prefix": "s"}, headers=H).json()
-    assert r["suggestions"][0]["word"] == "splay"
+    selected = client.post("/api/ac/select", json={"word": "DA NANG"}, headers=H)
+    assert selected.status_code == 200
+    assert selected.json()["word"] == "đà nẵng" and selected.json()["inserted"] is False
+    suggestions = client.post("/api/ac/suggest", json={"prefix": "ĐÀ"}, headers=H).json()
+    assert suggestions["suggestions"][0]["word"] == "đà nẵng"
 
 
 # Kiểm tra Splay duyệt ít nút hơn BST trong kịch bản tuần tự.

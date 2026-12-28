@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .autocomplete import Autocomplete, parse_words
+from .autocomplete import DEFAULT_WORDS, Autocomplete, parse_words
 from .compression import CodeTree
 from .scenarios import SCENARIO_TEXT, make_ops, random_keys
 from .tree import SplayTree
@@ -22,6 +22,10 @@ STATIC = Path(__file__).resolve().parent / "static"
 if not STATIC.is_dir():
     STATIC = Path(__file__).resolve().parents[2] / "frontend" / "public"
 MAX_NODES = 80
+# Chừa chỗ cho từ mới khi từ điển mặc định đã chạm giới hạn thông thường.
+MAX_AUTOCOMPLETE_NODES = (
+    MAX_NODES if len(DEFAULT_WORDS) < MAX_NODES else len(DEFAULT_WORDS) + MAX_NODES
+)
 
 app = FastAPI(title="SplayLab")
 
@@ -144,9 +148,9 @@ def ac_state(x_session: str | None = Header(None)) -> dict[str, Any]:
 # Gợi ý tối đa 5 từ khớp với tiền tố đang gõ, ưu tiên các từ gần gốc.
 @app.post("/api/ac/suggest")
 def ac_suggest(req: SuggestReq, x_session: str | None = Header(None)) -> dict[str, Any]:
-    """Tìm tối đa 5 từ bắt đầu bằng `prefix`, ưu tiên từ gần gốc rồi đến thứ tự chữ cái.
+    """Tìm tối đa 5 từ khớp tiền tố, bỏ qua khác biệt về hoa thường và dấu.
 
-    Trả thêm đường tìm và mã của tất cả nút khớp để giao diện tô sáng.
+    Ưu tiên từ gần gốc rồi đến thứ tự chữ cái. Trả đường tìm và mã các nút khớp để tô sáng.
     Việc gõ tiền tố không làm thay đổi cấu trúc cây.
     """
     return session(x_session).ac.suggest(req.prefix)
@@ -160,14 +164,8 @@ def ac_select(req: SelectReq, x_session: str | None = Header(None)) -> dict[str,
     Nếu `word` chưa có trong từ điển, thêm từ trước khi đưa về gốc. Trường `inserted`
     cho biết từ có được thêm mới hay không. Trường `steps` mô tả các bước để giao diện vẽ.
     """
-    ac = session(x_session).ac
-    if not req.word.strip().isalpha():
-        raise HTTPException(400, "Chỉ nhận từ gồm chữ cái.")
-    # Kiểm tra bằng duyệt trung thứ tự, không gọi search() để không splay ngoài ý muốn.
-    if ac.tree.size >= MAX_NODES and req.word.strip().lower() not in set(ac.tree.keys()):
-        raise HTTPException(400, f"Từ điển tối đa {MAX_NODES} từ để còn vẽ được.")
     try:
-        return ac.select(req.word)
+        return session(x_session).ac.select(req.word, max_size=MAX_AUTOCOMPLETE_NODES)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
 
@@ -187,7 +185,7 @@ def ac_add(req: WordsReq, x_session: str | None = Header(None)) -> dict[str, Any
     """
     ac = session(x_session).ac
     try:
-        return ac.add_words(parse_words(req.text), max_size=MAX_NODES)
+        return ac.add_words(parse_words(req.text), max_size=MAX_AUTOCOMPLETE_NODES)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
 

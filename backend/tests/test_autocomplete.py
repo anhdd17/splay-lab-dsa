@@ -15,7 +15,7 @@ def test_prefix_matches_are_complete() -> None:
 
 # Kiểm tra từ vừa chọn được ưu tiên gợi ý.
 def test_selected_word_becomes_top_suggestion() -> None:
-    ac = Autocomplete()
+    ac = Autocomplete(["range", "root", "rotate"])
     ac.select("rotate")
     assert ac.suggest("r")["suggestions"][0]["word"] == "rotate"
     ac.select("root")
@@ -23,6 +23,27 @@ def test_selected_word_becomes_top_suggestion() -> None:
     assert next(iter(sug)) == "root"
     # Độ sâu chỉ phản ánh gần đúng thứ tự dùng (working-set): rotate không sâu hơn range.
     assert sug["rotate"] <= sug["range"]
+
+
+# Kiểm tra tiền tố tiếng Việt với chữ hoa, chữ thường và dấu Unicode tổ hợp.
+def test_vietnamese_prefix_ignores_case_and_accents() -> None:
+    ac = Autocomplete(["Đà Lạt", "đà nẵng", "dạ lan", "đồng nai", "má", "mà"])
+    for prefix in ("DA", "ĐÀ", "đa\u0300"):
+        result = ac.suggest(prefix)
+        assert {s["word"] for s in result["suggestions"]} == {"đà lạt", "đà nẵng", "dạ lan"}
+        assert result["path"][-1] in result["matches"]
+    assert {s["word"] for s in ac.suggest("MA")["suggestions"]} == {"má", "mà"}
+
+
+# Kiểm tra chọn lại từ bằng dạng không dấu và ưu tiên cách viết chính xác.
+def test_select_vietnamese_word_keeps_spelling() -> None:
+    ac = Autocomplete(["đà nẵng", "má", "mà"])
+    result = ac.select("DA NANG", max_size=3)
+    assert result["word"] == "đà nẵng" and result["inserted"] is False
+    assert ac.suggest("da")["suggestions"][0]["depth"] == 0
+    ac.select("mà")
+    assert ac.select("MA\u0301")["word"] == "má"
+    assert ac.tree.size == 3
 
 
 # Kiểm tra gõ tiền tố giữ nguyên cấu trúc cây.

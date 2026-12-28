@@ -439,6 +439,7 @@ const ac = (() => {
   const input = $("ac-input");
   const list = $("ac-suggest");
   let current = [];
+  let shownPrefix = "";
   let sel = -1;
   let debounce = null;
 
@@ -460,6 +461,7 @@ const ac = (() => {
     player.pause();
     if (!prefix) {
       current = [];
+      shownPrefix = "";
       sel = -1;
       drawList();
       const st = await api("/api/ac/state");
@@ -467,7 +469,9 @@ const ac = (() => {
       return;
     }
     const res = await api("/api/ac/suggest", { prefix });
+    if (prefix !== input.value.trim()) return;
     current = res.suggestions;
+    shownPrefix = prefix;
     sel = current.length ? 0 : -1;
     drawList();
     view.render(res.tree, { path: res.path, match: res.matches });
@@ -515,21 +519,29 @@ const ac = (() => {
     addHistory("ac-history", `${res.word}${res.inserted ? " (mới)" : ""}: độ sâu ${res.stats.depth ?? 0} → 0, ${res.stats.rotations} phép quay`);
     input.value = "";
     current = [];
+    shownPrefix = "";
     sel = -1;
     drawList();
     player.load(res.steps, res.stats);
   }
 
   input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(suggest, 120); });
+  // Bỏ dấu để nhận ra từ đã gõ đủ khi nhấn Enter.
+  const foldWord = (word) => word.normalize("NFD").replace(/\p{Mn}/gu, "").replaceAll("đ", "d");
   // Di chuyển trong danh sách gợi ý và xác nhận từ bằng bàn phím.
   input.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
     if (e.key === "ArrowDown" && current.length) { sel = (sel + 1) % current.length; drawList(); e.preventDefault(); }
     if (e.key === "ArrowUp" && current.length) { sel = (sel - 1 + current.length) % current.length; drawList(); e.preventDefault(); }
     if (e.key === "Enter") {
       const typed = input.value.trim();
       if (!typed) return;
-      const exact = current.find((s) => s.word === typed.toLowerCase());
-      choose(exact ? exact.word : sel >= 0 ? current[sel].word : typed);
+      const word = typed.toLowerCase().normalize("NFC");
+      const folded = foldWord(word);
+      const suggestions = shownPrefix === typed ? current : [];
+      const match = suggestions.find((s) => s.word === word)
+        ?? suggestions.find((s) => foldWord(s.word) === folded);
+      choose(match?.word ?? suggestions[sel]?.word ?? typed);
     }
   });
   $("ac-add").onclick = addWords;
